@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Student Task Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#f3f0ff;padding:25px;color:#29223d}
+.container{max-width:850px;margin:auto}
+header{background:linear-gradient(135deg,#5b3cc4,#9274ed);color:white;text-align:center;padding:35px 15px;border-radius:15px}
+header h1{margin-bottom:12px;font-size:clamp(22px,5vw,30px)}
+.dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0}
+.card{background:white;padding:25px 10px;text-align:center;border-radius:12px;box-shadow:0 3px 12px #ddd}
+.card h2{color:#6846ce;font-size:30px}.card p{margin-top:8px}
+.task-box{background:white;padding:25px;border-radius:12px;box-shadow:0 3px 12px #ddd}
+.task-box h2{color:#5b3cc4;margin-bottom:15px}
+.input-area{display:flex;gap:10px}
+input{flex:1;min-width:0;padding:13px;border:1px solid #ccc;border-radius:7px;font-size:16px}
+button{border:0;padding:12px 16px;border-radius:7px;cursor:pointer;color:white;background:#6846ce;font-size:14px}
+button:hover{opacity:.86}
+ul{list-style:none;margin-top:20px}
+li{background:#f5f2ff;padding:14px;margin-bottom:10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;overflow-wrap:anywhere}
+.completed{text-decoration:line-through;color:#777}
+.actions{display:flex;gap:6px;flex-shrink:0}
+.delete{background:#e74c3c}.complete{background:#239b56}
+.empty{color:#777;text-align:center;padding:20px}
+@media(max-width:550px){body{padding:14px}.dashboard{grid-template-columns:1fr}.input-area{flex-direction:column}li{align-items:flex-start;flex-direction:column}.actions{width:100%}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>Smart Student Task Manager</h1>
+<p>Organize Your Day, Achieve Your Goals</p>
+</header>
+<section class="dashboard" aria-label="Task summary">
+<div class="card"><h2 id="total">0</h2><p>Total Tasks</p></div>
+<div class="card"><h2 id="pending">0</h2><p>Pending Tasks</p></div>
+<div class="card"><h2 id="completed">0</h2><p>Completed Tasks</p></div>
+</section>
+<section class="task-box">
+<h2>My Tasks</h2>
+<div class="input-area">
+<input type="text" id="taskInput" placeholder="Enter your task..." maxlength="120">
+<button id="addButton" type="button">Add Task</button>
+</div>
+<ul id="taskList"></ul>
+</section>
+</div>
+<script>
+const STORAGE_KEY = "smartStudentTaskManagerTasks";
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+catch { tasks = []; }
+
+function saveTasks() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+function addTask() {
+  const input = document.getElementById("taskInput");
+  const value = input.value.trim();
+  if (!value) { alert("Please enter a task!"); input.focus(); return; }
+  tasks.push({name:value, completed:false});
+  input.value = "";
+  saveTasks();
+  displayTasks();
+  input.focus();
+}
+function completeTask(index) {
+  tasks[index].completed = !tasks[index].completed;
+  saveTasks();
+  displayTasks();
+}
+function deleteTask(index) {
+  if (!confirm("Delete this task?")) return;
+  tasks.splice(index, 1);
+  saveTasks();
+  displayTasks();
+}
+function displayTasks() {
+  const list = document.getElementById("taskList");
+  list.replaceChildren();
+  if (tasks.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "No tasks yet. Add your first task!";
+    list.appendChild(empty);
+  }
+  tasks.forEach((task, index) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = task.name;
+    if (task.completed) name.className = "completed";
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const completeBtn = document.createElement("button");
+    completeBtn.type = "button";
+    completeBtn.className = "complete";
+    completeBtn.textContent = task.completed ? "Undo" : "Complete";
+    completeBtn.addEventListener("click", () => completeTask(index));
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "delete";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", () => deleteTask(index));
+    actions.append(completeBtn, deleteBtn);
+    li.append(name, actions);
+    list.appendChild(li);
+  });
+  document.getElementById("total").textContent = tasks.length;
+  document.getElementById("pending").textContent = tasks.filter(t => !t.completed).length;
+  document.getElementById("completed").textContent = tasks.filter(t => t.completed).length;
+}
+document.getElementById("addButton").addEventListener("click", addTask);
+document.getElementById("taskInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") addTask();
+});
+displayTasks();
+</script>
+</body>
+</html>
