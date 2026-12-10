@@ -1,122 +1,201 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Student Task Manager</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
-body{background:#f3f0ff;padding:25px;color:#29223d}
-.container{max-width:850px;margin:auto}
-header{background:linear-gradient(135deg,#5b3cc4,#9274ed);color:white;text-align:center;padding:35px 15px;border-radius:15px}
-header h1{margin-bottom:12px;font-size:clamp(22px,5vw,30px)}
-.dashboard{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0}
-.card{background:white;padding:25px 10px;text-align:center;border-radius:12px;box-shadow:0 3px 12px #ddd}
-.card h2{color:#6846ce;font-size:30px}.card p{margin-top:8px}
-.task-box{background:white;padding:25px;border-radius:12px;box-shadow:0 3px 12px #ddd}
-.task-box h2{color:#5b3cc4;margin-bottom:15px}
-.input-area{display:flex;gap:10px}
-input{flex:1;min-width:0;padding:13px;border:1px solid #ccc;border-radius:7px;font-size:16px}
-button{border:0;padding:12px 16px;border-radius:7px;cursor:pointer;color:white;background:#6846ce;font-size:14px}
-button:hover{opacity:.86}
-ul{list-style:none;margin-top:20px}
-li{background:#f5f2ff;padding:14px;margin-bottom:10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;overflow-wrap:anywhere}
-.completed{text-decoration:line-through;color:#777}
-.actions{display:flex;gap:6px;flex-shrink:0}
-.delete{background:#e74c3c}.complete{background:#239b56}
-.empty{color:#777;text-align:center;padding:20px}
-@media(max-width:550px){body{padding:14px}.dashboard{grid-template-columns:1fr}.input-area{flex-direction:column}li{align-items:flex-start;flex-direction:column}.actions{width:100%}}
-</style>
-</head>
-<body>
-<div class="container">
-<header>
-<h1>Smart Student Task Manager</h1>
-<p>Organize Your Day, Achieve Your Goals</p>
-</header>
-<section class="dashboard" aria-label="Task summary">
-<div class="card"><h2 id="total">0</h2><p>Total Tasks</p></div>
-<div class="card"><h2 id="pending">0</h2><p>Pending Tasks</p></div>
-<div class="card"><h2 id="completed">0</h2><p>Completed Tasks</p></div>
-</section>
-<section class="task-box">
-<h2>My Tasks</h2>
-<div class="input-area">
-<input type="text" id="taskInput" placeholder="Enter your task..." maxlength="120">
-<button id="addButton" type="button">Add Task</button>
-</div>
-<ul id="taskList"></ul>
-</section>
-</div>
-<script>
-const STORAGE_KEY = "smartStudentTaskManagerTasks";
-let tasks = [];
-try { tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-catch { tasks = []; }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
 
-function saveTasks() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+body {
+    background: linear-gradient(135deg, #6555e9, #a34ed0, #d44cae);
+    min-height: 100vh;
+    padding: 25px 15px;
+    color: #29223d;
 }
-function addTask() {
-  const input = document.getElementById("taskInput");
-  const value = input.value.trim();
-  if (!value) { alert("Please enter a task!"); input.focus(); return; }
-  tasks.push({name:value, completed:false});
-  input.value = "";
-  saveTasks();
-  displayTasks();
-  input.focus();
+
+.container {
+    max-width: 850px;
+    margin: 25px auto;
 }
-function completeTask(index) {
-  tasks[index].completed = !tasks[index].completed;
-  saveTasks();
-  displayTasks();
+
+header {
+    background: white;
+    color: #6545c5;
+    text-align: center;
+    padding: 35px 20px;
+    border-radius: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
 }
-function deleteTask(index) {
-  if (!confirm("Delete this task?")) return;
-  tasks.splice(index, 1);
-  saveTasks();
-  displayTasks();
+
+header h1 {
+    font-size: clamp(23px, 5vw, 34px);
+    margin-bottom: 12px;
 }
-function displayTasks() {
-  const list = document.getElementById("taskList");
-  list.replaceChildren();
-  if (tasks.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "empty";
-    empty.textContent = "No tasks yet. Add your first task!";
-    list.appendChild(empty);
-  }
-  tasks.forEach((task, index) => {
-    const li = document.createElement("li");
-    const name = document.createElement("span");
-    name.textContent = task.name;
-    if (task.completed) name.className = "completed";
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    const completeBtn = document.createElement("button");
-    completeBtn.type = "button";
-    completeBtn.className = "complete";
-    completeBtn.textContent = task.completed ? "Undo" : "Complete";
-    completeBtn.addEventListener("click", () => completeTask(index));
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "delete";
-    deleteBtn.textContent = "Delete";
-    deleteBtn.addEventListener("click", () => deleteTask(index));
-    actions.append(completeBtn, deleteBtn);
-    li.append(name, actions);
-    list.appendChild(li);
-  });
-  document.getElementById("total").textContent = tasks.length;
-  document.getElementById("pending").textContent = tasks.filter(t => !t.completed).length;
-  document.getElementById("completed").textContent = tasks.filter(t => t.completed).length;
+
+header p {
+    color: #777;
+    font-size: 16px;
 }
-document.getElementById("addButton").addEventListener("click", addTask);
-document.getElementById("taskInput").addEventListener("keydown", event => {
-  if (event.key === "Enter") addTask();
-});
-displayTasks();
-</script>
-</body>
-</html>
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.card {
+    background: white;
+    padding: 22px 10px;
+    text-align: center;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+}
+
+.card h2 {
+    color: #7652dc;
+    font-size: 30px;
+}
+
+.card p {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #777;
+}
+
+.task-box {
+    background: white;
+    padding: 28px;
+    border-radius: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+}
+
+.task-box h2 {
+    color: #6845c5;
+    margin-bottom: 20px;
+    font-size: 25px;
+}
+
+.input-area {
+    display: flex;
+    gap: 12px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 16px;
+    border: 2px solid #d9dce8;
+    border-radius: 15px;
+    font-size: 16px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #7956e8;
+}
+
+button {
+    border: none;
+    padding: 14px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    color: white;
+    background: linear-gradient(135deg, #7655ed, #554de0);
+    font-size: 15px;
+    font-weight: bold;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+ul {
+    list-style: none;
+    margin-top: 22px;
+}
+
+li {
+    background: #f5f2ff;
+    padding: 16px;
+    margin-bottom: 12px;
+    border-radius: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.completed {
+    text-decoration: line-through;
+    color: #888;
+}
+
+.actions {
+    display: flex;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.delete {
+    background: #e65b69;
+}
+
+.complete {
+    background: #10aa82;
+}
+
+.empty {
+    color: #999;
+    text-align: center;
+    padding: 25px;
+    background: #faf9ff;
+    border: 2px dashed #ddd;
+}
+
+@media(max-width: 550px) {
+    body {
+        padding: 15px;
+    }
+
+    .container {
+        margin: 15px auto;
+    }
+
+    .dashboard {
+        gap: 8px;
+    }
+
+    .card {
+        padding: 18px 5px;
+    }
+
+    .card h2 {
+        font-size: 24px;
+    }
+
+    .card p {
+        font-size: 11px;
+    }
+
+    .task-box {
+        padding: 20px;
+    }
+
+    .input-area {
+        flex-direction: column;
+    }
+
+    .input-area button {
+        width: 100%;
+    }
+
+    li {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .actions {
+        width: 100%;
+    }
+}
